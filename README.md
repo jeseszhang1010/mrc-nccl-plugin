@@ -62,7 +62,7 @@ rewriting a shared object. The output libraries are `libnccl-net-mrc.so` and `li
 ### GIN plugin and NCCL
 
 The device half of the MRC GIN backend lives in NCCL (branch `mrc-gin-v2.32.7-cpu-rq`). It is compiled
-in by default for CUDA 13.0 or newer and `sm_100` or newer, next to GDAKI.
+in by default for CUDA 12.2 or newer and `sm_70` or newer, like GDAKI.
 
 **Step 1: build NCCL.** The device code uses the open-source
 [GPUNetIO](https://github.com/NVIDIA-DOCA/gpunetio) device code that NCCL bundles for GDAKI (v5.1 on
@@ -85,7 +85,7 @@ make gin MRC_HOME=/opt/mellanox/doca CUDA_HOME=/usr/local/cuda NCCL_HOME=/path/t
 ```
 
 **Step 3: build applications against that NCCL.** Compile any code that uses the device API with
-`-I/path/to/nccl/build/include`, for `sm_100` or newer with CUDA 13.0 or newer. MRC device code is
+`-I/path/to/nccl/build/include` (CUDA 12.2 or newer, `sm_70` or newer, as for GDAKI). MRC device code is
 then compiled in next to GDAKI, and `NCCL_GIN_TYPE=6` selects MRC at run time (GDAKI has priority
 otherwise). The NCCL install carries the GPUNetIO device headers MRC needs, so the application needs
 no DOCA include path or library beyond it.
