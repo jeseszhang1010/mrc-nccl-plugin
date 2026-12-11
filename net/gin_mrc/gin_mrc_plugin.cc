@@ -431,7 +431,7 @@ struct mrcGinContext {
   MrcHostGpuBuf<struct ncclGinMrcGPUContext> ctxBuf;
 
   struct ncclGinMrcPeerState* peers; // [nContexts * nranks]
-  uint32_t* counterSlots;            // [nContexts * nranks * counterCap]
+  uint64_t* counterSlots;            // [nContexts * nranks * counterCap]
   uint32_t counterCap;
 
   // Signal delivery. Signal ids are per context (gin_mrc_dev.h): one progress thread
@@ -1607,12 +1607,12 @@ static ncclResult_t mrcGinCreateContext(void* collComm, ncclGinConfig_v15_t* con
   NCCLCHECKGOTO(mrcGinFbSetup(ctx, remoteInfo, sl, tc), status, out);
 
   // Per-peer device state. Counter-drain slot tables are a power of two at least as large as the
-  // SQ depth, so each outstanding WQE index maps to a unique slot.
+  // SQ depth, so a slot is reused only by a WQE a full SQ lap later, which the device code relies on.
   CUDACHECKGOTO(cudaMalloc(&ctx->peers, (size_t)ncontexts * nranks * sizeof(struct ncclGinMrcPeerState)), status, out);
   if (nCounters > 0) {
     ctx->counterCap = 1;
     while (ctx->counterCap < ctx->qpSqSize) ctx->counterCap <<= 1;
-    size_t slotBytes = (size_t)ncontexts * nranks * ctx->counterCap * sizeof(uint32_t);
+    size_t slotBytes = (size_t)ncontexts * nranks * ctx->counterCap * sizeof(*ctx->counterSlots);
     CUDACHECKGOTO(cudaMalloc(&ctx->counterSlots, slotBytes), status, out);
     CUDACHECKGOTO(cudaMemset(ctx->counterSlots, 0, slotBytes), status, out);
   }
